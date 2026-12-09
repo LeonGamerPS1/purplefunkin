@@ -21,6 +21,10 @@ Known issues:
 The song "[Electronized" by Sota Fujimori from the album "SYNTHESIZED2"](https://music.youtube.com/watch?v=ARd3nCDoapM) is included; all rights belong to him.
 
 
+# How to play
+download a build from release page, and extract the zip/binary according to your operating system anywhere
+then click the executeable, most likely called Funkin.exe or Funkin beside lime.ndll, on MacOs it is called Funkin.app
+
 # Friday Night Funkin
 
 This is the repository for Friday Night Funkin, a game originally made for Ludum Dare 47 "Stuck In a Loop".
