@@ -88,6 +88,16 @@ class ChartingState extends MusicBeatState
 		gridBG = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * 8, GRID_SIZE * 16);
 		add(gridBG);
 
+		var gridBGNext = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * 8, GRID_SIZE * 16);
+		gridBGNext.color = FlxColor.GRAY;
+		gridBGNext.y += gridBG.height;
+		add(gridBGNext);
+
+		var gridBGPrev = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * 8, GRID_SIZE * 16);
+		gridBGPrev.color = FlxColor.GRAY;
+		gridBGPrev.y -= gridBGPrev.height;
+		add(gridBGPrev);
+
 		leftIcon = new HealthIcon('bf');
 		rightIcon = new HealthIcon('dad');
 		leftIcon.scrollFactor.set(1, 1);
@@ -827,6 +837,90 @@ class ChartingState extends MusicBeatState
 			stepperSusLength.value = curSelectedNote[2];
 	}
 
+	function updateGridPrev():Void
+	{
+		if (curSection < 1)
+			return;
+
+		var targetSection:Int = curSection - 1;
+		var sectionInfo:Array<Dynamic> = _song.notes[targetSection].sectionNotes;
+
+		if (sectionInfo == null)
+			return;
+
+		var targetLength:Float = Conductor.stepCrochet * _song.notes[targetSection].lengthInSteps;
+
+		for (i in sectionInfo)
+		{
+			var daNoteInfo = i[1];
+			var daStrumTime = i[0];
+			var daSus = i[2];
+
+			var note:Note = new Note(daStrumTime, daNoteInfo % 4);
+			note.sustainLength = daSus;
+			note.setGraphicSize(GRID_SIZE, GRID_SIZE);
+			note.updateHitbox();
+
+			note.x = Math.floor(daNoteInfo * GRID_SIZE);
+			note.y = Math.floor(getYfromStrum((daNoteInfo >= 0 ? daStrumTime - sectionStartTime() : 0) - targetLength));
+
+			note.color = FlxColor.GRAY;
+			note.invisNote = true;
+
+			curRenderedNotes.add(note);
+
+			if (daSus > 0)
+			{
+				var sustainVis:FlxSprite = new FlxSprite(note.x + (GRID_SIZE / 2),
+					note.y + GRID_SIZE).makeGraphic(8, Math.floor(FlxMath.remapToRange(daSus, 0, Conductor.stepCrochet * 16, 0, gridBG.height)));
+
+				curRenderedSustains.add(sustainVis);
+			}
+		}
+	}
+
+	function updateGridNext():Void
+	{
+		if (curSection + 1 >= _song.notes.length)
+			return;
+
+		var targetSection:Int = curSection + 1;
+		var sectionInfo:Array<Dynamic> = _song.notes[targetSection].sectionNotes;
+
+		if (sectionInfo == null)
+			return;
+
+		var targetLength:Float = Conductor.stepCrochet * _song.notes[curSection].lengthInSteps;
+
+		for (i in sectionInfo)
+		{
+			var daNoteInfo = i[1];
+			var daStrumTime = i[0];
+			var daSus = i[2];
+
+			var note:Note = new Note(daStrumTime, daNoteInfo % 4);
+			note.sustainLength = daSus;
+			note.setGraphicSize(GRID_SIZE, GRID_SIZE);
+			note.updateHitbox();
+
+			note.x = Math.floor(daNoteInfo * GRID_SIZE);
+			note.y = Math.floor(getYfromStrum(daStrumTime - sectionStartTime() - targetLength));
+
+			note.color = FlxColor.GRAY;
+			note.invisNote = true;
+
+			curRenderedNotes.add(note);
+
+			if (daSus > 0)
+			{
+				var sustainVis:FlxSprite = new FlxSprite(note.x + (GRID_SIZE / 2),
+					note.y + GRID_SIZE).makeGraphic(8, Math.floor(FlxMath.remapToRange(daSus, 0, Conductor.stepCrochet * 16, 0, gridBG.height)));
+
+				curRenderedSustains.add(sustainVis);
+			}
+		}
+	}
+
 	function updateGrid():Void
 	{
 		while (curRenderedNotes.members.length > 0)
@@ -856,20 +950,7 @@ class ChartingState extends MusicBeatState
 			Conductor.changeBPM(daBPM);
 		}
 
-		/* // PORT BULLSHIT, INCASE THERE'S NO SUSTAIN DATA FOR A NOTE
-			for (sec in 0..._song.notes.length)
-			{
-				for (notesse in 0..._song.notes[sec].sectionNotes.length)
-				{
-					if (_song.notes[sec].sectionNotes[notesse][2] == null)
-					{
-						trace('SUS NULL');
-						_song.notes[sec].sectionNotes[notesse][2] = 0;
-					}
-				}
-			}
-		 */
-
+		updateGridPrev();
 		for (i in sectionInfo)
 		{
 			var daNoteInfo = i[1];
@@ -892,6 +973,7 @@ class ChartingState extends MusicBeatState
 				curRenderedSustains.add(sustainVis);
 			}
 		}
+		updateGridNext();
 	}
 
 	private function addSection(lengthInSteps:Int = 16):Void

@@ -1,5 +1,7 @@
 package;
 
+import ui.RadialProgress.RadialDial;
+import objects.StrumArrow;
 import Section.SwagSection;
 import Song.SwagSong;
 import WiggleEffect.WiggleEffectType;
@@ -82,8 +84,8 @@ class PlayState extends MusicBeatState
 
 	private static var prevCamFollow:FlxObject;
 
-	private var strumLineNotes:FlxTypedGroup<FlxSprite>;
-	private var playerStrums:FlxTypedGroup<FlxSprite>;
+	private var strumLineNotes:FlxTypedGroup<StrumArrow>;
+	private var playerStrums:FlxTypedGroup<StrumArrow>;
 
 	private var camZooming:Bool = false;
 	private var curSong:String = "";
@@ -137,6 +139,9 @@ class PlayState extends MusicBeatState
 	var songScore:Int = 0;
 	var scoreTxt:FlxText;
 
+	var progressDial:RadialDial;
+	var progressText:FlxText;
+
 	var grpNoteSplashes:FlxTypedGroup<NoteSplash>;
 	var noteGroup:FlxGroup;
 
@@ -161,9 +166,13 @@ class PlayState extends MusicBeatState
 	var camPos:FlxPoint;
 	var lightFadeShader:BuildingShaders;
 
+	static var camMovementNumber:Float = 20;
+
+	var cameraMovementX = [-camMovementNumber, 0, 0, camMovementNumber];
+	var cameraMovementY = [0, camMovementNumber, -camMovementNumber, 0];
+
 	override public function create()
 	{
-		
 		super.create();
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();
@@ -783,7 +792,7 @@ class PlayState extends MusicBeatState
 
 		noteGroup = new FlxGroup();
 
-		strumLineNotes = new FlxTypedGroup<FlxSprite>();
+		strumLineNotes = new FlxTypedGroup<StrumArrow>();
 		noteGroup.add(strumLineNotes);
 
 		// fake notesplash cache type deal so that it loads in the graphic?
@@ -796,7 +805,7 @@ class PlayState extends MusicBeatState
 
 		noteGroup.add(grpNoteSplashes);
 
-		playerStrums = new FlxTypedGroup<FlxSprite>();
+		playerStrums = new FlxTypedGroup<StrumArrow>();
 
 		generateSong();
 
@@ -838,10 +847,35 @@ class PlayState extends MusicBeatState
 		// healthBar
 		add(healthBar);
 
-		scoreTxt = new FlxText(healthBarBG.x + healthBarBG.width - 190, healthBarBG.y + 30, 0, "", 20);
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		progressDial = new RadialDial();
+		progressDial.alpha = 0;
+		progressDial.value = 0;
+		progressDial.screenCenter(X);
+		progressDial.antialiasing = true;
+		progressDial.y = 100 - progressDial.height * .5;
+		progressDial.cameras = [camHUD];
+		add(progressDial);
+
+		progressText = new FlxText(healthBarBG.x + healthBarBG.width - 190, healthBarBG.y + 30, 0, "", 21);
+		progressText.setFormat(Paths.font("vcr.ttf"), 27, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		progressText.borderSize = 2;
+		progressText.antialiasing = true;
+		progressText.text = 'T';
+		progressText.y = progressDial.y + progressDial.height * .5 - progressText.height * .5;
+		progressText.cameras = progressDial.cameras;
+		progressText.screenCenter(X);
+		progressText.alpha = 0;
+		add(progressText);
+
+		scoreTxt = new FlxText(healthBarBG.x + healthBarBG.width - 190, healthBarBG.y + 30, 0, "", 21);
+		scoreTxt.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		scoreTxt.scrollFactor.set();
 		add(scoreTxt);
+
+		var songTxt = new FlxText(3, FlxG.height - 17, 0, SONG.song + ' - ' + Highscore.formatDiff(storyDifficulty), 21);
+		songTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		songTxt.scrollFactor.set();
+		add(songTxt);
 
 		iconP1 = new HealthIcon(SONG.player1, true);
 		iconP1.y = healthBar.y - (iconP1.height / 2);
@@ -859,6 +893,7 @@ class PlayState extends MusicBeatState
 		iconP1.cameras = [camHUD];
 		iconP2.cameras = [camHUD];
 		scoreTxt.cameras = [camHUD];
+		songTxt.cameras = scoreTxt.cameras;
 		doof.cameras = [camHUD];
 
 		// if (SONG.song == 'South')
@@ -931,7 +966,6 @@ class PlayState extends MusicBeatState
 					startCountdown();
 			}
 		}
-
 	}
 
 	function ughIntro()
@@ -1563,6 +1597,10 @@ class PlayState extends MusicBeatState
 		FlxG.sound.music.onComplete = endSong;
 		vocals.play();
 
+		FlxTween.tween(progressDial, {alpha: 1}, 0.5);
+		FlxTween.tween(progressText,{alpha:1},0.5);
+		progressDial.max = FlxG.sound.music.length;
+
 		#if discord_rpc
 		// Song duration in a float, useful for the time left feature
 		songLength = FlxG.sound.music.length;
@@ -1632,7 +1670,7 @@ class PlayState extends MusicBeatState
 				{
 					oldNote = unspawnNotes[Std.int(unspawnNotes.length - 1)];
 
-					var sustainNote:Note = new Note(daStrumTime + (Conductor.stepCrochet * susNote) + Conductor.stepCrochet, daNoteData, oldNote, true);
+					var sustainNote:Note = new Note(daStrumTime + (Conductor.stepCrochet * susNote) + Conductor.stepCrochet / 2.5, daNoteData, oldNote, true);
 					sustainNote.scrollFactor.set();
 					unspawnNotes.push(sustainNote);
 
@@ -1670,85 +1708,12 @@ class PlayState extends MusicBeatState
 		for (i in 0...4)
 		{
 			// FlxG.log.add(i);
-			var babyArrow:FlxSprite = new FlxSprite(0, strumLine.y);
+			var babyArrow:StrumArrow = new StrumArrow(i, curStage.startsWith('school'));
 			var colorswap:ColorSwap = new ColorSwap();
 			babyArrow.shader = colorswap.shader;
+			babyArrow.y = strumLine.y;
 			colorswap.update(Note.arrowColors[i]);
-
-			switch (curStage)
-			{
-				case 'school' | 'schoolEvil':
-					babyArrow.loadGraphic(Paths.image('weeb/pixelUI/arrows-pixels'), true, 17, 17);
-					babyArrow.animation.add('green', [6]);
-					babyArrow.animation.add('red', [7]);
-					babyArrow.animation.add('blue', [5]);
-					babyArrow.animation.add('purplel', [4]);
-
-					babyArrow.setGraphicSize(Std.int(babyArrow.width * daPixelZoom));
-					babyArrow.updateHitbox();
-					babyArrow.antialiasing = false;
-
-					switch (Math.abs(i))
-					{
-						case 0:
-							babyArrow.x += Note.swagWidth * 0;
-							babyArrow.animation.add('static', [0]);
-							babyArrow.animation.add('pressed', [4, 8], 12, false);
-							babyArrow.animation.add('confirm', [12, 16], 24, false);
-						case 1:
-							babyArrow.x += Note.swagWidth * 1;
-							babyArrow.animation.add('static', [1]);
-							babyArrow.animation.add('pressed', [5, 9], 12, false);
-							babyArrow.animation.add('confirm', [13, 17], 24, false);
-						case 2:
-							babyArrow.x += Note.swagWidth * 2;
-							babyArrow.animation.add('static', [2]);
-							babyArrow.animation.add('pressed', [6, 10], 12, false);
-							babyArrow.animation.add('confirm', [14, 18], 12, false);
-						case 3:
-							babyArrow.x += Note.swagWidth * 3;
-							babyArrow.animation.add('static', [3]);
-							babyArrow.animation.add('pressed', [7, 11], 12, false);
-							babyArrow.animation.add('confirm', [15, 19], 24, false);
-					}
-
-				default:
-					babyArrow.frames = Paths.getSparrowAtlas('NOTE_assets');
-					babyArrow.animation.addByPrefix('green', 'arrowUP');
-					babyArrow.animation.addByPrefix('blue', 'arrowDOWN');
-					babyArrow.animation.addByPrefix('purple', 'arrowLEFT');
-					babyArrow.animation.addByPrefix('red', 'arrowRIGHT');
-
-					babyArrow.antialiasing = true;
-					babyArrow.setGraphicSize(Std.int(babyArrow.width * 0.7));
-
-					switch (Math.abs(i))
-					{
-						case 0:
-							babyArrow.x += Note.swagWidth * 0;
-							babyArrow.animation.addByPrefix('static', 'arrow static instance 1');
-							babyArrow.animation.addByPrefix('pressed', 'left press', 24, false);
-							babyArrow.animation.addByPrefix('confirm', 'left confirm', 24, false);
-						case 1:
-							babyArrow.x += Note.swagWidth * 1;
-							babyArrow.animation.addByPrefix('static', 'arrow static instance 2');
-							babyArrow.animation.addByPrefix('pressed', 'down press', 24, false);
-							babyArrow.animation.addByPrefix('confirm', 'down confirm', 24, false);
-						case 2:
-							babyArrow.x += Note.swagWidth * 2;
-							babyArrow.animation.addByPrefix('static', 'arrow static instance 4');
-							babyArrow.animation.addByPrefix('pressed', 'up press', 24, false);
-							babyArrow.animation.addByPrefix('confirm', 'up confirm', 24, false);
-						case 3:
-							babyArrow.x += Note.swagWidth * 3;
-							babyArrow.animation.addByPrefix('static', 'arrow static instance 3');
-							babyArrow.animation.addByPrefix('pressed', 'right press', 24, false);
-							babyArrow.animation.addByPrefix('confirm', 'right confirm', 24, false);
-					}
-			}
-
-			babyArrow.updateHitbox();
-			babyArrow.scrollFactor.set();
+			babyArrow.x += Note.swagWidth * i;
 
 			if (!isStoryMode)
 			{
@@ -1762,8 +1727,7 @@ class PlayState extends MusicBeatState
 			if (player == 1)
 				playerStrums.add(babyArrow);
 
-			babyArrow.animation.play('static');
-			babyArrow.x += 50;
+			babyArrow.x += 100;
 			babyArrow.x += ((FlxG.width / 2) * player);
 
 			strumLineNotes.add(babyArrow);
@@ -1896,6 +1860,13 @@ class PlayState extends MusicBeatState
 				}
 			}
 			// Conductor.lastSongPos = FlxG.sound.music.time;
+		}
+
+		if (!paused && !startingSong) {
+			progressDial.value = FlxG.sound.music.time;
+			var t:String = FlxStringUtil.formatTime(FlxG.sound.music.time / 1000);
+			progressText.text = t;
+			progressText.screenCenter(X);
 		}
 
 		switch (curStage)
@@ -2205,18 +2176,19 @@ class PlayState extends MusicBeatState
 							dad.playAnim('singRIGHT' + altAnim, true);
 					}
 
-					strum.animation.play('confirm', true);
-					strum.centerOffsets();
-					strum.offset.x -= 13;
-					strum.offset.y -= 13;
+					strum.playAnim('confirm', true, 0.15);
 					dad.holdTimer = 0;
 
 					if (SONG.needsVoices)
 						vocals.volume = 1;
 
-					daNote.kill();
-					notes.remove(daNote, true);
-					daNote.destroy();
+					applyCameraMovement(daNote.noteData);
+					if (!daNote.isSustainNote)
+					{
+						daNote.kill();
+						notes.remove(daNote, true);
+						daNote.destroy();
+					}
 				}
 
 				// WIP interpolation shit? Need to fix the pause issue
@@ -2731,21 +2703,12 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		playerStrums.forEach(function(spr:FlxSprite)
+		playerStrums.forEach(function(spr:StrumArrow)
 		{
-			if (pressArray[spr.ID] && spr.animation.curAnim.name != 'confirm')
-				spr.animation.play('pressed');
-			if (!holdArray[spr.ID])
-				spr.animation.play('static');
-
-			if (spr.animation.curAnim.name == 'confirm' && !curStage.startsWith('school'))
-			{
-				spr.centerOffsets();
-				spr.offset.x -= 13;
-				spr.offset.y -= 13;
-			}
-			else
-				spr.centerOffsets();
+			if (spr.animation.curAnim != null && pressArray[spr.lane] && spr.animation.curAnim.name != 'confirm')
+				spr.playAnim('pressed');
+			if (!holdArray[spr.lane])
+				spr.playAnim('static');
 		});
 	}
 
@@ -2802,10 +2765,17 @@ class PlayState extends MusicBeatState
 			if (rightP)
 				noteMiss(3);
 	}*/
+	function applyCameraMovement(dir:Int = 0)
+	{
+		camGame.targetOffset.x = cameraMovementX[dir];
+		camGame.targetOffset.y = cameraMovementY[dir];
+	}
+
 	function goodNoteHit(note:Note):Void
 	{
 		if (!note.wasGoodHit)
 		{
+			var strum = playerStrums.members[note.noteData];
 			if (!note.isSustainNote)
 			{
 				combo += 1;
@@ -2829,16 +2799,11 @@ class PlayState extends MusicBeatState
 					boyfriend.playAnim('singRIGHT', true);
 			}
 
-			playerStrums.forEach(function(spr:FlxSprite)
-			{
-				if (Math.abs(note.noteData) == spr.ID)
-				{
-					spr.animation.play('confirm', true);
-				}
-			});
+			strum.playAnim('confirm', true);
 
 			note.wasGoodHit = true;
 			vocals.volume = 1;
+			applyCameraMovement(note.noteData);
 
 			if (!note.isSustainNote)
 			{
