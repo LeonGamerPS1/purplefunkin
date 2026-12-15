@@ -36,6 +36,8 @@ class PreferencesMenu extends ui.OptionsState.Page
 		createPrefItem('Camera Zooming on Beat', 'camera-zoom', true);
 		createPrefItem('FPS Counter', 'fps-counter', true);
 		createPrefItem('Auto Pause', 'auto-pause', false);
+		createPrefItem('Bot Play', 'bot', false);
+		createPrefItem('Master Volume', 'master-volume',1);
 
 		camFollow = new FlxObject(FlxG.width / 2, 0, 140, 70);
 		if (items != null)
@@ -57,14 +59,36 @@ class PreferencesMenu extends ui.OptionsState.Page
 		return preferences.get(pref);
 	}
 
-	// easy shorthand?
 	public static function setPref(pref:String, value:Dynamic):Void
 	{
 		preferences.set(pref, value);
+		savePrefs();
+	}
+
+	public static function savePrefs():Void
+	{
+		if (FlxG.save.data.preferences == null)
+			FlxG.save.data.preferences = new Map<String, Dynamic>();
+
+		for (key => value in preferences)
+		{
+			FlxG.save.data.preferences.set(key, value);
+		}
+
+		FlxG.save.flush();
 	}
 
 	public static function initPrefs():Void
 	{
+		if (FlxG.save.data.preferences != null)
+		{
+			var savedPrefs:Map<String, Dynamic> = FlxG.save.data.preferences;
+			for (key => value in savedPrefs)
+			{
+				preferences.set(key, value);
+			}
+		}
+
 		preferenceCheck('censor-naughty', true);
 		preferenceCheck('downscroll', false);
 		preferenceCheck('flashing-menu', true);
@@ -72,6 +96,7 @@ class PreferencesMenu extends ui.OptionsState.Page
 		preferenceCheck('fps-counter', true);
 		preferenceCheck('auto-pause', false);
 		preferenceCheck('master-volume', 1);
+		preferenceCheck('bot', false);
 
 		#if muted
 		setPref('master-volume', 0);
@@ -82,6 +107,7 @@ class PreferencesMenu extends ui.OptionsState.Page
 			FlxG.stage.removeChild(Main.fpsCounter);
 
 		FlxG.autoPause = getPref('auto-pause');
+		savePrefs();
 	}
 
 	private function createPrefItem(prefName:String, prefString:String, prefValue:Dynamic):Void
@@ -119,14 +145,11 @@ class PreferencesMenu extends ui.OptionsState.Page
 		add(checkbox);
 	}
 
-	/**
-	 * Assumes that the preference has already been checked/set?
-	 */
 	private function prefToggle(prefName:String)
 	{
 		var daSwap:Bool = preferences.get(prefName);
 		daSwap = !daSwap;
-		preferences.set(prefName, daSwap);
+		setPref(prefName, daSwap);
 		checkboxes[items.selectedIndex].daValue = daSwap;
 		trace('toggled? ' + preferences.get(prefName));
 
@@ -147,8 +170,6 @@ class PreferencesMenu extends ui.OptionsState.Page
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
-
-		// menuCamera.followLerp = CoolUtil.camLerpShit(0.05);
 
 		items.forEach(function(daItem:TextMenuItem)
 		{

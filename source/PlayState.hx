@@ -100,6 +100,9 @@ class PlayState extends MusicBeatState
 	private var generatedMusic:Bool = false;
 	private var startingSong:Bool = false;
 
+	// gameplay modifiers
+	public var bot:Bool;
+
 	private var iconP1:HealthIcon;
 	private var iconP2:HealthIcon;
 	private var camHUD:FlxCamera;
@@ -138,6 +141,7 @@ class PlayState extends MusicBeatState
 	var talking:Bool = true;
 	var songScore:Int = 0;
 	var scoreTxt:FlxText;
+	var cheaterTxt:FlxText;
 
 	var progressDial:RadialDial;
 	var progressText:FlxText;
@@ -171,8 +175,12 @@ class PlayState extends MusicBeatState
 	var cameraMovementX = [-camMovementNumber, 0, 0, camMovementNumber];
 	var cameraMovementY = [0, camMovementNumber, -camMovementNumber, 0];
 
+	var validScore = true;
+
 	override public function create()
 	{
+		// gameplay modifiers :eyes:
+		bot = PreferencesMenu.getPref('bot');
 		super.create();
 		if (FlxG.sound.music != null)
 			FlxG.sound.music.stop();
@@ -193,6 +201,8 @@ class PlayState extends MusicBeatState
 
 		if (SONG == null)
 			SONG = Song.loadFromJson('tutorial');
+		if (bot)
+			validScore = false;
 
 		Conductor.mapBPMChanges(SONG);
 		Conductor.changeBPM(SONG.bpm);
@@ -852,7 +862,7 @@ class PlayState extends MusicBeatState
 		progressDial.value = 0;
 		progressDial.screenCenter(X);
 		progressDial.antialiasing = true;
-		progressDial.y = 100 - progressDial.height * .5;
+		progressDial.y = (strumLine.y + 50) - progressDial.height * .5;
 		progressDial.cameras = [camHUD];
 		add(progressDial);
 
@@ -866,6 +876,23 @@ class PlayState extends MusicBeatState
 		progressText.screenCenter(X);
 		progressText.alpha = 0;
 		add(progressText);
+
+		cheaterTxt = new FlxText(healthBarBG.x + healthBarBG.width - 190, healthBarBG.y + 30, 0, "", 21);
+		cheaterTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		cheaterTxt.antialiasing = true;
+		cheaterTxt.text = 'Cheating';
+		cheaterTxt.y = healthBar.y - cheaterTxt.height;
+		cheaterTxt.y -= 5;
+		cheaterTxt.cameras = progressDial.cameras;
+		cheaterTxt.screenCenter(X);
+		cheaterTxt.visible = bot;
+		FlxTween.tween(cheaterTxt, {alpha: 0}, 0.5, {
+			type: PINGPONG,
+			ease: FlxEase.sineInOut,
+			loopDelay: 0.1,
+			startDelay: 0.1
+		});
+		add(cheaterTxt);
 
 		scoreTxt = new FlxText(healthBarBG.x + healthBarBG.width - 190, healthBarBG.y + 30, 0, "", 21);
 		scoreTxt.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -1598,7 +1625,7 @@ class PlayState extends MusicBeatState
 		vocals.play();
 
 		FlxTween.tween(progressDial, {alpha: 1}, 0.5);
-		FlxTween.tween(progressText,{alpha:1},0.5);
+		FlxTween.tween(progressText, {alpha: 1}, 0.5);
 		progressDial.max = FlxG.sound.music.length;
 
 		#if discord_rpc
@@ -1823,6 +1850,8 @@ class PlayState extends MusicBeatState
 
 	override public function update(elapsed:Float)
 	{
+		if (cheaterTxt.visible != bot)
+			cheaterTxt.visible = bot;
 		// makes the lerp non-dependant on the framerate
 		// FlxG.camera.followLerp = CoolUtil.camLerpShit(0.04);
 
@@ -1862,7 +1891,8 @@ class PlayState extends MusicBeatState
 			// Conductor.lastSongPos = FlxG.sound.music.time;
 		}
 
-		if (!paused && !startingSong) {
+		if (!paused && !startingSong)
+		{
 			progressDial.value = FlxG.sound.music.time;
 			var t:String = FlxStringUtil.formatTime(FlxG.sound.music.time / 1000);
 			progressText.text = t;
@@ -2104,18 +2134,17 @@ class PlayState extends MusicBeatState
 				}
 
 				var strumLineMid = strum.y + Note.swagWidth / 2;
+				final downScroll = strum.downScroll;
 
-				if (PreferencesMenu.getPref('downscroll'))
+				daNote.y = (strum.y - (Conductor.songPosition - daNote.strumTime) * (0.45 * FlxMath.roundDecimal(SONG.speed * (downScroll ? -1 : 1), 2)));
+
+				if (daNote.isSustainNote)
 				{
-					daNote.y = (strum.y + (Conductor.songPosition - daNote.strumTime) * (0.45 * FlxMath.roundDecimal(SONG.speed, 2)));
-
-					if (daNote.isSustainNote)
+					if (downScroll)
 					{
-						if (daNote.animation.curAnim.name.endsWith("end") && daNote.prevNote != null)
-							daNote.y += daNote.prevNote.height;
-						else
-							daNote.y += daNote.height / 2;
-
+						daNote.y -= daNote.frameHeight * daNote.scale.y;
+						daNote.y += strum.height / 2;
+						daNote.angle = 180;
 						if ((!daNote.mustPress || (daNote.wasGoodHit || (daNote.prevNote.wasGoodHit && !daNote.canBeHit)))
 							&& daNote.y - daNote.offset.y * daNote.scale.y + daNote.height >= strumLineMid)
 						{
@@ -2127,22 +2156,22 @@ class PlayState extends MusicBeatState
 							daNote.clipRect = swagRect;
 						}
 					}
-				}
-				else
-				{
-					daNote.y = (strum.y - (Conductor.songPosition - daNote.strumTime) * (0.45 * FlxMath.roundDecimal(SONG.speed, 2)));
-
-					if (daNote.isSustainNote
-						&& (!daNote.mustPress || (daNote.wasGoodHit || (daNote.prevNote.wasGoodHit && !daNote.canBeHit)))
-						&& daNote.y + daNote.offset.y * daNote.scale.y <= strumLineMid)
+					else
 					{
-						var swagRect:FlxRect = new FlxRect(0, 0, daNote.width / daNote.scale.x, daNote.height / daNote.scale.y);
+						daNote.angle = 0;
+						if (daNote.isSustainNote
+							&& (!daNote.mustPress || (daNote.wasGoodHit || (daNote.prevNote.wasGoodHit && !daNote.canBeHit)))
+							&& daNote.y + daNote.offset.y * daNote.scale.y <= strumLineMid)
+						{
+							var swagRect:FlxRect = new FlxRect(0, 0, daNote.width / daNote.scale.x, daNote.height / daNote.scale.y);
 
-						swagRect.y = (strumLineMid - daNote.y) / daNote.scale.y;
-						swagRect.height -= swagRect.y;
-						daNote.clipRect = swagRect;
+							swagRect.y = (strumLineMid - daNote.y) / daNote.scale.y;
+							swagRect.height -= swagRect.y;
+							daNote.clipRect = swagRect;
+						}
 					}
 				}
+
 				daNote.x = strum.x;
 				if (daNote.isSustainNote)
 					daNote.x += strum.width * .5 - daNote.width * .5;
@@ -2272,7 +2301,7 @@ class PlayState extends MusicBeatState
 		canPause = false;
 		FlxG.sound.music.volume = 0;
 		vocals.volume = 0;
-		if (SONG.validScore)
+		if (SONG.validScore && validScore)
 		{
 			Highscore.saveScore(SONG.song, songScore, storyDifficulty);
 		}
@@ -2299,7 +2328,7 @@ class PlayState extends MusicBeatState
 				// if ()
 				StoryMenuState.weekUnlocked[Std.int(Math.min(storyWeek + 1, StoryMenuState.weekUnlocked.length - 1))] = true;
 
-				if (SONG.validScore)
+				if (SONG.validScore && validScore)
 				{
 					NGio.unlockMedal(60961);
 					Highscore.saveWeekScore(storyWeek, campaignScore, storyDifficulty);
@@ -2401,8 +2430,8 @@ class PlayState extends MusicBeatState
 			grpNoteSplashes.add(noteSplash);
 		}
 
-		// Only add the score if you're not on practice mode
-		if (!practiceMode)
+		// Only add the score if you're not on practice mode or using botplay
+		if (!practiceMode && !bot)
 			songScore += score;
 
 		// ludum dare rating system
@@ -2596,8 +2625,31 @@ class PlayState extends MusicBeatState
 		}
 	}
 
+	var bottedNotes:Array<Note> = [];
+
+	private function botplay():Void
+	{
+		// populates the array with notes that will be hit the same frame
+		for (note in notes)
+		{
+			if (note.mustPress && !note.wasGoodHit && note.canBeHit && note.strumTime <= Conductor.songPosition)
+				bottedNotes.push(note);
+		}
+
+		bottedNotes.sort(sortByShit);
+
+		// hits said notes that are able to be hit by botplay the same frame
+		while (bottedNotes.length > 0)
+			goodNoteHit(bottedNotes.pop(), true);
+	}
+
 	private function keyShit():Void
 	{
+		if (bot)
+		{
+			botplay();
+			return;
+		}
 		// control arrays, order L D R U
 		var holdArray:Array<Bool> = [controls.NOTE_LEFT, controls.NOTE_DOWN, controls.NOTE_UP, controls.NOTE_RIGHT];
 		var pressArray:Array<Bool> = [
@@ -2771,7 +2823,7 @@ class PlayState extends MusicBeatState
 		camGame.targetOffset.y = cameraMovementY[dir];
 	}
 
-	function goodNoteHit(note:Note):Void
+	function goodNoteHit(note:Note, bot:Bool = false):Void
 	{
 		if (!note.wasGoodHit)
 		{
@@ -2799,7 +2851,7 @@ class PlayState extends MusicBeatState
 					boyfriend.playAnim('singRIGHT', true);
 			}
 
-			strum.playAnim('confirm', true);
+			strum.playAnim('confirm', true, bot ? 0.15 : 0);
 
 			note.wasGoodHit = true;
 			vocals.volume = 1;
