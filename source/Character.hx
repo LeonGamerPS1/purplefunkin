@@ -694,4 +694,17 @@ class Character extends FlxSprite
 	{
 		animOffsets[name] = [x, y];
 	}
+
+	public static var singAnims = ['singLEFT','singDOWN','singUP','singRIGHT'];
+
+	public function sing(dir:Int = 0,alt:Bool = false) {
+		var singAnim = singAnims[dir];
+		if(alt && animOffsets.exists(singAnim + '-alt'))
+		{
+			singAnim += 'alt';
+		}
+
+		playAnim(singAnim, true);
+		holdTimer = 0;
+	}
 }

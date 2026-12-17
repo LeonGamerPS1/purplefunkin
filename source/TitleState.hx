@@ -334,6 +334,7 @@ class TitleState extends MusicBeatState
 			transitioning = true;
 			// FlxG.sound.music.stop();
 
+			var fat = false;
 			#if newgrounds
 			if (!OutdatedSubState.leftState)
 			{
@@ -343,7 +344,7 @@ class TitleState extends MusicBeatState
 
 					var localVersion:String = "v" + Application.current.meta.get('version');
 					var onlineVersion = version.split(" ")[0].trim();
-
+					fat = true;
 					if (version.trim() != onlineVersion)
 					{
 						trace('OLD VERSION!');
@@ -358,9 +359,15 @@ class TitleState extends MusicBeatState
 					FlxG.switchState(new MainMenuState());
 				});
 			}
+			new FlxTimer().start(3,(t)->{
+				if(!fat)
+					FlxG.switchState(new MainMenuState());
+
+			});
 			#else
 			FlxG.switchState(new MainMenuState());
 			#end
+			
 			// FlxG.sound.play(Paths.music('titleShoot'), 0.7);
 		}
 

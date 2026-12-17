@@ -9,12 +9,24 @@ class StrumArrow extends flixel.FlxSprite
 	public var isPixel:Bool = false;
 
 	public static var directions = ['left', 'down', 'up', 'right'];
+
+	public static var directionArray = [[2], [0, 3], [0, 1, 3], [0, 1, 2, 3], [0, 1, 2, 2, 3], [0, 2, 3, 0, 1, 3]];
+
 	public var downScroll(default, null):Bool = PreferencesMenu.getPref('downscroll');
 
 	public function new(ln:Int = 0, isPixel:Bool = false)
 	{
 		super();
+
+		setup();
+	}
+
+	public function setup(ln:Int = 0, isPixel:Bool = false)
+	{
+		revive();
+		resetTimer = 0;
 		lane = ln;
+
 		this.isPixel = isPixel;
 
 		reloadNote();

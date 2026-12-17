@@ -1,12 +1,9 @@
 package;
 
+import objects.StrumArrow;
 import flixel.math.FlxRect;
-import flixel.FlxG;
 import flixel.FlxSprite;
-import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.math.FlxMath;
-import flixel.util.FlxColor;
-import flixel.util.FlxTimer;
 import shaderslmfao.ColorSwap;
 import ui.PreferencesMenu;
 
@@ -46,6 +43,9 @@ class Note extends FlxSprite
 	public static var RED_NOTE:Int = 3;
 
 	public static var arrowColors:Array<Float> = [1, 1, 1, 1];
+
+	public var offsetX:Float = 0;
+	public var offsetY:Float = 0;
 
 	public function new(strumTime:Float, noteData:Int, ?prevNote:Note, ?sustainNote:Bool = false)
 	{
@@ -140,7 +140,9 @@ class Note extends FlxSprite
 		}
 
 		// trace(prevNote);
-
+		offsetX += width * .5;
+		if (PlayState.curStage.contains('school') && isSustainNote)
+			offsetX += 30;
 		if (isSustainNote && prevNote != null)
 		{
 			noteScore * 0.2;
@@ -182,6 +184,40 @@ class Note extends FlxSprite
 				// prevNote.setGraphicSize();
 			}
 		}
+		offsetX -= width * .5;
+	}
+
+	public function clipSus(strum:StrumArrow)
+	{
+		var center:Float = strum.y + offsetY;
+		if ((mustPress || !invisNote) && (wasGoodHit || (prevNote.wasGoodHit && !canBeHit)))
+		{
+			var swagRect:FlxRect = clipRect;
+			if (swagRect == null)
+				swagRect = new FlxRect(0, 0, frameWidth, frameHeight);
+
+			if (strum.downScroll)
+			{
+				if (y + height >= center)
+				{
+					swagRect.width = frameWidth;
+					swagRect.height = (center - y) / scale.y;
+					swagRect.y = frameHeight - swagRect.height;
+				}
+			}
+			else if (y <= center)
+			{
+				swagRect.y = (center - y) / scale.y;
+				swagRect.width = width / scale.x;
+				swagRect.height = (height / scale.y) - swagRect.y;
+			}
+			clipRect = swagRect;
+		}
+	}
+
+	public function getDistance(scrollSpeed:Float, flip:Bool)
+	{
+		return (strumTime - Conductor.songPosition) * (.45 * scrollSpeed) * (flip ? -1 : 1);
 	}
 
 	public function updateColors():Void
