@@ -145,6 +145,7 @@ class Note extends FlxSprite
 			offsetX += 30;
 		if (isSustainNote && prevNote != null)
 		{
+			earlyHit = 0;
 			noteScore * 0.2;
 			alpha = 0.6;
 
@@ -225,6 +226,7 @@ class Note extends FlxSprite
 		colorSwap.update(arrowColors[noteData]);
 	}
 
+	var earlyHit = .5;
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
@@ -241,7 +243,7 @@ class Note extends FlxSprite
 			{
 				if (strumTime > Conductor.songPosition - Conductor.safeZoneOffset)
 				{ // The * 0.5 is so that it's easier to hit them too late, instead of too early
-					if (strumTime < Conductor.songPosition + (Conductor.safeZoneOffset * 0.5))
+					if (strumTime < Conductor.songPosition + (Conductor.safeZoneOffset * earlyHit))
 						canBeHit = true;
 				}
 				else

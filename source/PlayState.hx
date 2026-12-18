@@ -1330,52 +1330,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 		for (s in strumlines)
-			s.afterLoad(); // sorts the unspawned array
-		/**		for (section in noteData)
-			{
-				for (songNotes in section.sectionNotes)
-				{
-					var daStrumTime:Float = songNotes[0];
-					var daNoteData:Int = Std.int(songNotes[1] % 4);
-
-					var gottaHitNote:Bool = section.mustHitSection;
-
-					if (songNotes[1] > 3)
-						gottaHitNote = !section.mustHitSection;
-
-					var oldNote:Note;
-					if (unspawnNotes.length > 0)
-						oldNote = unspawnNotes[Std.int(unspawnNotes.length - 1)];
-					else
-						oldNote = null;
-
-					var swagNote:Note = new Note(daStrumTime, daNoteData, oldNote);
-					swagNote.sustainLength = songNotes[2];
-					swagNote.altNote = songNotes[3];
-					swagNote.scrollFactor.set(0, 0);
-
-					var susLength:Float = swagNote.sustainLength;
-
-					susLength = susLength / Conductor.stepCrochet;
-					unspawnNotes.push(swagNote);
-
-					for (susNote in 0...Math.floor(susLength))
-					{
-						oldNote = unspawnNotes[Std.int(unspawnNotes.length - 1)];
-
-						var sustainNote:Note = new Note(daStrumTime + (Conductor.stepCrochet * susNote) + Conductor.stepCrochet / 2.5, daNoteData, oldNote, true);
-						sustainNote.scrollFactor.set();
-						unspawnNotes.push(sustainNote);
-
-						sustainNote.mustPress = gottaHitNote;
-					}
-
-					swagNote.mustPress = gottaHitNote;
-				}
-			}
-
-			unspawnNotes.sort(sortByShit);
-		**/
+			s.afterLoad(); 
 		generatedMusic = true;
 	}
 
@@ -1384,12 +1339,12 @@ class PlayState extends MusicBeatState
 	// sortByShit() is meant to be used only by the unspawnNotes array.
 	// and the array sorting function doesnt need that order variable thingie
 	// this is good enough for now lololol HERE IS COMMENT FOR THIS SORTA DUMB DECISION LOL
-	static function sortByShit(Obj1:Note, Obj2:Note):Int
+	public static function sortByShit(Obj1:Note, Obj2:Note):Int
 	{
 		return sortNotes(FlxSort.ASCENDING, Obj1, Obj2);
 	}
 
-	static function sortNotes(order:Int = FlxSort.ASCENDING, Obj1:Note, Obj2:Note)
+	public static function sortNotes(order:Int = FlxSort.ASCENDING, Obj1:Note, Obj2:Note)
 	{
 		return FlxSort.byValues(order, Obj1.strumTime, Obj2.strumTime);
 	}
@@ -1410,7 +1365,9 @@ class PlayState extends MusicBeatState
 				popUpScore(note.strumTime, note);
 			}
 		}
-
+		else
+			camZooming = true;
+		vocals.volume = 1;
 		applyCameraMovement(note.noteData);
 	}
 

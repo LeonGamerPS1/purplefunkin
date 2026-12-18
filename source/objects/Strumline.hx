@@ -1,10 +1,13 @@
 package objects;
 
+import flixel.input.keyboard.FlxKey;
 import flixel.util.FlxSignal;
 import ui.PreferencesMenu;
 import flixel.util.FlxSort;
 import flixel.FlxG;
 import flixel.group.FlxGroup;
+
+using StringTools;
 
 enum abstract StrumlineType(Int)
 {
@@ -26,6 +29,7 @@ class Strumline extends FlxGroup
 {
 	public var strums:FlxTypedGroup<StrumArrow>;
 	public var notes:FlxTypedGroup<Note>;
+	public var holds:FlxTypedGroup<Note>;
 
 	public var type:StrumlineType = OPPONENT;
 	public var ux:Float = 0;
@@ -38,11 +42,16 @@ class Strumline extends FlxGroup
 	public var onNoteHit:FlxTypedSignal<Note->Strumline->Void>;
 	public var onNoteMiss:FlxTypedSignal<Int->Strumline->Void>;
 
+	public var controls:Controls = PlayerSettings.player1.controls;
+
 	public function new(centerX:Float, yPos:Float = 50, type:StrumlineType, keys:Int = 4)
 	{
 		super();
 		onNoteHit = new FlxTypedSignal<Note->Strumline->Void>();
 		onNoteMiss = new FlxTypedSignal<Int->Strumline->Void>();
+
+		holds = new FlxTypedGroup<Note>();
+		add(holds);
 
 		strums = new FlxTypedGroup<StrumArrow>();
 		add(strums);
@@ -105,7 +114,118 @@ class Strumline extends FlxGroup
 
 	public function beatHit()
 	{
-		notes.sort(FlxSort.byY, PreferencesMenu.getPref('downScroll') ? FlxSort.ASCENDING : FlxSort.DESCENDING);
+		notes.sort(PlayState.sortNotes);
+		holds.sort(FlxSort.byY);
+	}
+
+	public function onKeyBeatin8():Void
+	{
+		var holdArray:Array<Bool> = [controls.NOTE_LEFT, controls.NOTE_DOWN, controls.NOTE_UP, controls.NOTE_RIGHT];
+		var pressArray:Array<Bool> = [
+			controls.NOTE_LEFT_P,
+			controls.NOTE_DOWN_P,
+			controls.NOTE_UP_P,
+			controls.NOTE_RIGHT_P
+		];
+		var releaseArray:Array<Bool> = [
+			controls.NOTE_LEFT_R,
+			controls.NOTE_DOWN_R,
+			controls.NOTE_UP_R,
+			controls.NOTE_RIGHT_R
+		];
+
+		for (strum in strums)
+		{
+			if (pressArray[strum.lane])
+				strum.playAnim('pressed');
+			if (releaseArray[strum.lane])
+				strum.playAnim('static');
+		}
+
+		// HOLDS, check for sustain notes
+		if (holdArray.contains(true))
+		{
+			for (hold in holds)
+			{
+				if (!hold.wasGoodHit && hold.isSustainNote && hold.canBeHit && holdArray[hold.noteData])
+					hitNote(hold);
+			}
+		}
+
+		if (pressArray.contains(true))
+		{
+			attachedCharacter.holdTimer = 0;
+
+			var possibleNotes:Array<Note> = []; // notes that can be hit
+			var directionList:Array<Int> = []; // directions that can be hit
+			var dumbNotes:Array<Note> = []; // notes to kill later
+
+			notes.forEachAlive(function(daNote:Note)
+			{
+				if (daNote.canBeHit && daNote.mustPress && !daNote.tooLate && !daNote.wasGoodHit)
+				{
+					if (directionList.contains(daNote.noteData))
+					{
+						for (coolNote in possibleNotes)
+						{
+							if (coolNote.noteData == daNote.noteData && Math.abs(daNote.strumTime - coolNote.strumTime) < 10)
+							{ // if it's the same note twice at < 10ms distance, just delete it
+								// EXCEPT u cant delete it in this loop cuz it fucks with the collection lol
+								dumbNotes.push(daNote);
+								break;
+							}
+							else if (coolNote.noteData == daNote.noteData && daNote.strumTime < coolNote.strumTime)
+							{ // if daNote is earlier than existing note (coolNote), replace
+								possibleNotes.remove(coolNote);
+								possibleNotes.push(daNote);
+								break;
+							}
+						}
+					}
+					else
+					{
+						possibleNotes.push(daNote);
+						directionList.push(daNote.noteData);
+					}
+				}
+			});
+
+			for (note in dumbNotes)
+			{
+				FlxG.log.add("killing dumb ass note at " + note.strumTime);
+				killNote(note);
+			}
+
+			possibleNotes.sort((a, b) -> Std.int(a.strumTime - b.strumTime));
+
+			if (PlayState.practiceMode)
+				hitNote(possibleNotes[0]);
+			else if (possibleNotes.length > 0)
+			{
+				for (shit in 0...pressArray.length)
+				{ // if a direction is hit that shouldn't be
+					if (pressArray[shit] && !directionList.contains(shit))
+						onNoteMiss.dispatch(shit, this);
+				}
+				for (coolNote in possibleNotes)
+				{
+					if (pressArray[coolNote.noteData])
+						hitNote(coolNote);
+				}
+			}
+			else {}
+		}
+
+		var boyfriend = attachedCharacter;
+		if (boyfriend == null)
+			return;
+		if (boyfriend.holdTimer > Conductor.stepCrochet * 4 * 0.001 && !holdArray.contains(true))
+		{
+			if (boyfriend.animation.curAnim.name.startsWith('sing') && !boyfriend.animation.curAnim.name.endsWith('miss'))
+			{
+				boyfriend.playAnim('idle');
+			}
+		}
 	}
 
 	override function update(elapsed:Float)
@@ -114,11 +234,20 @@ class Strumline extends FlxGroup
 		{
 			var n = unspawnedNotes[0];
 			unspawnedNotes.shift();
+			var notes = !n.isSustainNote ? notes : holds;
 			notes.add(n);
 		}
 		super.update(elapsed);
 
+		if (type.isPlayer())
+			onKeyBeatin8();
+
 		for (note in notes)
+		{
+			updateNote(note);
+		}
+
+		for (note in holds)
 		{
 			updateNote(note);
 		}
@@ -142,7 +271,7 @@ class Strumline extends FlxGroup
 
 		if (note.strumTime <= Conductor.songPosition - (350 / scrollSpeed) || note.tooLate)
 		{
-			if(type.isPlayer() && (!note.wasGoodHit || note.tooLate))
+			if (type.isPlayer() && (!note.wasGoodHit || note.tooLate))
 				onNoteMiss.dispatch(note.noteData, this);
 			killNote(note);
 		}
@@ -150,7 +279,8 @@ class Strumline extends FlxGroup
 
 	public function hitNote(note:Note, ?s:StrumArrow)
 	{
-		s?.playAnim('confirm', true, type.opponent() ? 0.15 : 0);
+		s ??= strums.members[note.noteData];
+		s.playAnim('confirm', true, type.opponent() ? 0.15 : 0);
 		attachedCharacter?.sing(note.noteData % 4, note.altNote);
 		note.wasEvilHit = true;
 
@@ -163,6 +293,7 @@ class Strumline extends FlxGroup
 	public function killNote(note:Note)
 	{
 		note.destroy();
+		var notes = !note.isSustainNote ? notes : holds;
 		notes.remove(note, true);
 	}
 }
