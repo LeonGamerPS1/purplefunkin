@@ -1,5 +1,6 @@
 package;
 
+import objects.StrumArrow;
 import Conductor.BPMChangeEvent;
 import Section.SwagSection;
 import Song.SwagSong;
@@ -62,6 +63,7 @@ class ChartingState extends MusicBeatState
 	var dummyArrow:FlxSprite;
 
 	var curRenderedNotes:FlxTypedGroup<Note>;
+	var uselessFuckingSprites:FlxTypedGroup<FlxSprite>;
 	var curRenderedSustains:FlxTypedGroup<FlxSprite>;
 
 	var gridBG:FlxSprite;
@@ -80,6 +82,8 @@ class ChartingState extends MusicBeatState
 
 	var leftIcon:HealthIcon;
 	var rightIcon:HealthIcon;
+
+	var strums:Array<StrumArrow>;
 
 	override function create()
 	{
@@ -116,7 +120,10 @@ class ChartingState extends MusicBeatState
 		add(gridBlackLine);
 
 		curRenderedNotes = new FlxTypedGroup<Note>();
+		uselessFuckingSprites = new FlxTypedGroup<FlxSprite>();
 		curRenderedSustains = new FlxTypedGroup<FlxSprite>();
+		strums = new Array<StrumArrow>();
+		
 
 		if (PlayState.SONG != null)
 			_song = PlayState.SONG;
@@ -133,6 +140,8 @@ class ChartingState extends MusicBeatState
 				validScore: false
 			};
 		}
+
+		if(curSec >= _song.notes.length) curSec = _song.notes.length - 1;
 
 		FlxG.mouse.visible = true;
 		FlxG.save.bind('funkin', 'ninjamuffin99');
@@ -156,13 +165,26 @@ class ChartingState extends MusicBeatState
 		strumLine = new FlxSprite(0, 50).makeGraphic(Std.int(FlxG.width / 2), 4);
 		add(strumLine);
 
-		dummyArrow = new FlxSprite().makeGraphic(GRID_SIZE, GRID_SIZE);
+		for (i in 0...8)
+		{
+			var strum = new StrumArrow(i % 4, PlayState.curStage.contains('school'));
+			strum.setGraphicSize(GRID_SIZE, GRID_SIZE);
+			strum.updateHitbox();
+			strum.playAnim('static');
+			strums.push(strum);
+			strum.x = gridBG.x + (GRID_SIZE * i);
+			add(strum);
+		}
+
+		dummyArrow = new FlxSprite().makeGraphic(GRID_SIZE - 1, GRID_SIZE - 1);
 		add(dummyArrow);
 
 		var tabs = [
 			{name: "Song", label: 'Song'},
 			{name: "Section", label: 'Section'},
-			{name: "Note", label: 'Note'}
+			{name: "Events", label: 'Events'},
+			{name: "Note", label: 'Note'},
+
 		];
 
 		UI_box = new FlxUITabMenu(null, tabs, true);
@@ -174,8 +196,10 @@ class ChartingState extends MusicBeatState
 
 		addSongUI();
 		addSectionUI();
+		addEventsUI();
 		addNoteUI();
 
+		add(uselessFuckingSprites);
 		add(curRenderedNotes);
 		add(curRenderedSustains);
 
@@ -336,6 +360,14 @@ class ChartingState extends MusicBeatState
 
 	var stepperSusLength:FlxUINumericStepper;
 
+	function addEventsUI():Void
+	{
+		var tab_group_events = new FlxUI(null, UI_box);
+		tab_group_events.name = 'Events';
+
+		UI_box.addGroup(tab_group_events);
+	}
+
 	function addNoteUI():Void
 	{
 		var tab_group_note = new FlxUI(null, UI_box);
@@ -487,7 +519,8 @@ class ChartingState extends MusicBeatState
 		_song.song = typingShit.text;
 
 		strumLine.y = getYfromStrum((Conductor.songPosition - sectionStartTime()) % (Conductor.stepCrochet * _song.notes[curSection].lengthInSteps));
-
+		for (strum in strums)
+			strum.y = strumLine.y;
 		if (FlxG.keys.justPressed.X)
 			toggleAltAnimNote();
 
@@ -680,9 +713,31 @@ class ChartingState extends MusicBeatState
 			+ " / "
 			+ Std.string(FlxMath.roundDecimal(FlxG.sound.music.length / 1000, 2))
 			+ "\nSection: "
-			+ curSection;
+			+ curSection
+			+ '\nBeat:'
+			+ curBeat
+			+ '\nStep:'
+			+ curStep;
+
+		for (note in curRenderedNotes)
+		{
+			var strum = strums[note.noteData];
+			if(note.strumTime <= Conductor.songPosition && note.alpha != 0.5) {
+				note.alpha = 0.5;
+				note.wasGoodHit = true;
+				strum.playAnim('confirm', true, 0.15 + (note.sustainLength / 1000));
+			}
+			else if(note.strumTime >= Conductor.songPosition && note.alpha != 1) {
+				note.alpha = 1;
+			}
+		}
+
+		lastConductorPos = Conductor.songPosition;
 		super.update(elapsed);
 	}
+
+	var lastConductorPos = .0;
+	var curSec = 0;
 
 	function changeNoteSustain(value:Float):Void
 	{
@@ -747,6 +802,7 @@ class ChartingState extends MusicBeatState
 		{
 			FlxG.sound.music.time = 0;
 			curSection = 0;
+			curSec = 0;
 		}
 
 		vocals.time = FlxG.sound.music.time;
@@ -763,7 +819,7 @@ class ChartingState extends MusicBeatState
 		if (_song.notes[sec] != null)
 		{
 			curSection = sec;
-
+			curSec = sec;
 			updateGrid();
 
 			if (updateMusic)
@@ -862,19 +918,19 @@ class ChartingState extends MusicBeatState
 			note.updateHitbox();
 
 			note.x = Math.floor(daNoteInfo * GRID_SIZE);
-			note.y = Math.floor(getYfromStrum((daNoteInfo >= 0 ? daStrumTime - sectionStartTime() : 0) - targetLength));
+			note.y = Math.floor(getYfromStrum((daNoteInfo >= 0 ? daStrumTime - sectionStartTime() : 0) - targetLength)) + (gridBG.height);
 
 			note.color = FlxColor.GRAY;
 			note.invisNote = true;
 
-			curRenderedNotes.add(note);
+			uselessFuckingSprites.add(note);
 
 			if (daSus > 0)
 			{
 				var sustainVis:FlxSprite = new FlxSprite(note.x + (GRID_SIZE / 2),
 					note.y + GRID_SIZE).makeGraphic(8, Math.floor(FlxMath.remapToRange(daSus, 0, Conductor.stepCrochet * 16, 0, gridBG.height)));
 
-				curRenderedSustains.add(sustainVis);
+				uselessFuckingSprites.add(sustainVis);
 			}
 		}
 	}
@@ -904,19 +960,19 @@ class ChartingState extends MusicBeatState
 			note.updateHitbox();
 
 			note.x = Math.floor(daNoteInfo * GRID_SIZE);
-			note.y = Math.floor(getYfromStrum(daStrumTime - sectionStartTime() - targetLength));
+			note.y = Math.floor(getYfromStrum(daStrumTime - sectionStartTime() - targetLength)) + gridBG.height;
 
 			note.color = FlxColor.GRAY;
 			note.invisNote = true;
 
-			curRenderedNotes.add(note);
+			uselessFuckingSprites.add(note);
 
 			if (daSus > 0)
 			{
 				var sustainVis:FlxSprite = new FlxSprite(note.x + (GRID_SIZE / 2),
 					note.y + GRID_SIZE).makeGraphic(8, Math.floor(FlxMath.remapToRange(daSus, 0, Conductor.stepCrochet * 16, 0, gridBG.height)));
 
-				curRenderedSustains.add(sustainVis);
+				uselessFuckingSprites.add(sustainVis);
 			}
 		}
 	}
@@ -932,6 +988,13 @@ class ChartingState extends MusicBeatState
 		{
 			curRenderedSustains.remove(curRenderedSustains.members[0], true);
 		}
+
+
+		while (uselessFuckingSprites.members.length > 0)
+		{
+			uselessFuckingSprites.remove(uselessFuckingSprites.members[0], true);
+		}
+
 
 		var sectionInfo:Array<Dynamic> = _song.notes[curSection].sectionNotes;
 

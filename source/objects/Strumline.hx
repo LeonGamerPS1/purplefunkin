@@ -44,17 +44,17 @@ class Strumline extends FlxGroup
 
 	public var controls:Controls = PlayerSettings.player1.controls;
 
-	public function new(centerX:Float, yPos:Float = 50, type:StrumlineType, keys:Int = 4)
+	public function new(centerX:Float, yPos:Float = 50, type:StrumlineType, keys:Int = 5)
 	{
 		super();
 		onNoteHit = new FlxTypedSignal<Note->Strumline->Void>();
 		onNoteMiss = new FlxTypedSignal<Int->Strumline->Void>();
 
-		holds = new FlxTypedGroup<Note>();
-		add(holds);
-
 		strums = new FlxTypedGroup<StrumArrow>();
 		add(strums);
+
+		holds = new FlxTypedGroup<Note>();
+		add(holds);
 
 		notes = new FlxTypedGroup<Note>();
 		add(notes);
@@ -269,7 +269,7 @@ class Strumline extends FlxGroup
 			hitNote(note, strum);
 		}
 
-		if (note.strumTime <= Conductor.songPosition - (350 / scrollSpeed) || note.tooLate)
+		if (note.strumTime <= Conductor.songPosition - (350) || note.tooLate)
 		{
 			if (type.isPlayer() && (!note.wasGoodHit || note.tooLate))
 				onNoteMiss.dispatch(note.noteData, this);

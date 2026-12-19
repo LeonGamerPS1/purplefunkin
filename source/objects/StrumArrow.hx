@@ -18,7 +18,7 @@ class StrumArrow extends flixel.FlxSprite
 	{
 		super();
 
-		setup();
+		setup(ln, isPixel);
 	}
 
 	public function setup(ln:Int = 0, isPixel:Bool = false)

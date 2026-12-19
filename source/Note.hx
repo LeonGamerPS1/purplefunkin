@@ -257,7 +257,7 @@ class Note extends FlxSprite
 		{
 			canBeHit = false;
 
-			if (strumTime <= Conductor.songPosition)
+			if (!wasGoodHit && strumTime <= Conductor.songPosition - (isSustainNote ? Conductor.stepCrochet * 1.5 : 0))
 				wasGoodHit = true;
 		}
 
