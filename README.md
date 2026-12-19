@@ -77,7 +77,7 @@ So for each of those type `haxelib install [library]` so shit like `haxelib inst
 You'll also need to install a couple things that involve Gits. To do this, you need to do a few things first.
 1. Download [git-scm](https://git-scm.com/downloads). Works for Windows, Mac, and Linux, just select your build.
 2. Follow instructions to install the application properly.
-3. Run `haxelib git polymod https://github.com/larsiusprime/polymod.git` to install HXVLC, the video Library.
+3. Run `haxelib git hxvlc https://github.com/MAJigsaw77/hxvlc.git` to install HXVLC, the video Library.
 
 Lastly If you are on linux, you might wanna install the LIBVLC libraries for your distro if you have not alrady. 
 
