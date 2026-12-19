@@ -20,6 +20,8 @@ Known issues:
 
 The song "[Electronized" by Sota Fujimori from the album "SYNTHESIZED2"](https://music.youtube.com/watch?v=ARd3nCDoapM) is included; all rights belong to him.
 
+Scroll down to Build instructions if you want to build the game, else download the latest pre release from releases.
+
 
 # How to play
 download a build from release page, and extract the zip/binary according to your operating system anywhere
@@ -56,24 +58,86 @@ IF YOU WANT TO COMPILE THE GAME YOURSELF, CONTINUE READING!!!
 ### Installing the Required Programs
 
 First, you need to install Haxe and HaxeFlixel. I'm too lazy to write and keep updated with that setup (which is pretty simple). 
-1. [Install Haxe 4.1.5](https://haxe.org/download/version/4.1.5/) (Download 4.1.5 instead of 4.2.0 because 4.2.0 is broken and is not working with gits properly...)
+1. [Install Haxe 4.3.7](https://haxe.org/download/version/4.3.7/) (Download 4.3.7 instead of 4.2.5 because 4.2.5 doesnt have support for some of the syntax like ??= and stuff minimum recommended haxe version is 4.3.x..)
 2. [Install HaxeFlixel](https://haxeflixel.com/documentation/install-haxeflixel/) after downloading Haxe
 
 Other installations you'd need are the additional libraries, a fully updated list will be in `Project.xml` in the project root. Currently, these are all of the things you need to install:
 ```
-flixel
-flixel-addons
-flixel-ui
-hscript
-newgrounds
+flixel 5.9.0
+flixel-addons 4.0.2
+flixel-ui 2.6.5
+hscript 2.7.0
+newgrounds 1.1.5
+lime 8.3.2
+openfl 9.5.2
+
 ```
-So for each of those type `haxelib install [library]` so shit like `haxelib install newgrounds`
+So for each of those type `haxelib install [library]` so shit like `haxelib install newgrounds 1.1.5`
 
 You'll also need to install a couple things that involve Gits. To do this, you need to do a few things first.
 1. Download [git-scm](https://git-scm.com/downloads). Works for Windows, Mac, and Linux, just select your build.
 2. Follow instructions to install the application properly.
-3. Run `haxelib git polymod https://github.com/larsiusprime/polymod.git` to install Polymod.
-4. Run `haxelib git discord_rpc https://github.com/Aidan63/linc_discord-rpc` to install Discord RPC.
+3. Run `haxelib git polymod https://github.com/larsiusprime/polymod.git` to install HXVLC, the video Library.
+
+Lastly If you are on linux, you might wanna install the LIBVLC libraries for your distro if you have not alrady. 
+
+<details>
+<summary>Commands list for installing LIBVLC</summary>
+
+#### Debian based distributions ([Debian](https://debian.org)):
+```bash
+sudo apt-get install vlc libvlc-dev libvlccore-dev vlc-bin
+```
+
+#### Arch based distributions ([Arch](https://archlinux.org)):
+```bash
+sudo pacman -S vlc
+```
+
+#### Fedora based distributions ([Fedora](https://getfedora.org)):
+```bash
+sudo dnf install vlc
+```
+
+#### Red Hat Enterprise Linux (RHEL):
+```bash
+sudo dnf install epel-release
+sudo dnf install vlc
+```
+
+#### openSUSE based distributions ([openSUSE](https://www.opensuse.org)):
+```bash
+sudo zypper install vlc
+```
+
+#### Gentoo based distributions ([Gentoo](https://gentoo.org)):
+```bash
+sudo emerge media-video/vlc
+```
+
+#### Slackware based distributions ([Slackware](https://www.slackware.com)):
+```bash
+sudo slackpkg install vlc
+```
+
+#### Void Linux ([Void Linux](https://voidlinux.org)):
+```bash
+sudo xbps-install -S vlc
+```
+
+#### NixOS ([NixOS](https://nixos.org)):
+```bash
+nix-env -iA nixpkgs.vlc
+```
+
+#### Bazzite ([Bazzite](https://bazzite.gg)):
+```bash
+sudo rpm-ostree install vlc vlc-devel
+pkg-config --cflags --libs libvlc
+```
+
+</details>
+
 
 You should have everything ready for compiling the game! Follow the guide below to continue!
 
