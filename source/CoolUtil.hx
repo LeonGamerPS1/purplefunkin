@@ -57,10 +57,42 @@ class CoolUtil
 	}
 
 	/*
-	* just lerp that does camLerpShit for u so u dont have to do it every time
-	*/
+	 * just lerp that does camLerpShit for u so u dont have to do it every time
+	 */
 	public static function coolLerp(a:Float, b:Float, ratio:Float):Float
 	{
 		return FlxMath.lerp(a, b, camLerpShit(ratio));
+	}
+
+	// x11 eat my buttocks
+	public static function showAlert(message:String, title:String = 'Alert'):Void
+	{
+		#if linux
+		var exitCode:Int = -1;
+
+		try
+		{
+			exitCode = Sys.command('zenity', ['--error', '--title=' + title, '--text=' + message]);
+		}
+		catch (_:Dynamic) {}
+
+		if (exitCode != 0)
+		{
+			try
+			{
+				exitCode = Sys.command('kdialog', ['--error', message, '--title', title]);
+			}
+			catch (_:Dynamic) {}
+		}
+
+		Sys.println('[ALERT] ' + title + ': ' + message);
+		#else
+		lime.app.Application.current.window.alert(message, title);
+		#end
+	}
+
+	public static function toBaseFloat(target:Float, max:Float):Float
+	{
+		return target / max;
 	}
 }

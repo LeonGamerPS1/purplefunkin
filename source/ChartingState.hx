@@ -87,17 +87,38 @@ class ChartingState extends MusicBeatState
 
 	override function create()
 	{
-		curSection = lastSection;
+		if (PlayState.SONG != null)
+			_song = PlayState.SONG;
+		else
+		{
+			_song = {
+				song: 'Test',
+				notes: [],
+				bpm: 150,
+				needsVoices: true,
+				player1: 'bf',
+				player2: 'dad',
+				speed: 1,
+				validScore: false,
+				keys: 4
+			};
+		}
+		var gridMult:Float = CoolUtil.toBaseFloat(4, _song.keys);
+		GRID_SIZE = Math.floor(GRID_SIZE * gridMult);
 
-		gridBG = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * 8, GRID_SIZE * 16);
+		curSection = lastSection;
+		_song.keys ??= 4;
+		final totalKeys = Math.floor(_song.keys * 2);
+
+		gridBG = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * totalKeys, GRID_SIZE * 16);
 		add(gridBG);
 
-		var gridBGNext = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * 8, GRID_SIZE * 16);
+		var gridBGNext = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * totalKeys, GRID_SIZE * 16);
 		gridBGNext.color = FlxColor.GRAY;
 		gridBGNext.y += gridBG.height;
 		add(gridBGNext);
 
-		var gridBGPrev = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * 8, GRID_SIZE * 16);
+		var gridBGPrev = FlxGridOverlay.create(GRID_SIZE, GRID_SIZE, GRID_SIZE * totalKeys, GRID_SIZE * 16);
 		gridBGPrev.color = FlxColor.GRAY;
 		gridBGPrev.y -= gridBGPrev.height;
 		add(gridBGPrev);
@@ -123,25 +144,9 @@ class ChartingState extends MusicBeatState
 		uselessFuckingSprites = new FlxTypedGroup<FlxSprite>();
 		curRenderedSustains = new FlxTypedGroup<FlxSprite>();
 		strums = new Array<StrumArrow>();
-		
 
-		if (PlayState.SONG != null)
-			_song = PlayState.SONG;
-		else
-		{
-			_song = {
-				song: 'Test',
-				notes: [],
-				bpm: 150,
-				needsVoices: true,
-				player1: 'bf',
-				player2: 'dad',
-				speed: 1,
-				validScore: false
-			};
-		}
-
-		if(curSec >= _song.notes.length) curSec = _song.notes.length - 1;
+		if (curSec >= _song.notes.length)
+			curSec = _song.notes.length - 1;
 
 		FlxG.mouse.visible = true;
 		FlxG.save.bind('funkin', 'ninjamuffin99');
@@ -165,9 +170,9 @@ class ChartingState extends MusicBeatState
 		strumLine = new FlxSprite(0, 50).makeGraphic(Std.int(FlxG.width / 2), 4);
 		add(strumLine);
 
-		for (i in 0...8)
+		for (i in 0...totalKeys)
 		{
-			var strum = new StrumArrow(i % 4, PlayState.curStage.contains('school'));
+			var strum = new StrumArrow(i % 4, PlayState.curStage.contains('school'), _song.keys - 1);
 			strum.setGraphicSize(GRID_SIZE, GRID_SIZE);
 			strum.updateHitbox();
 			strum.playAnim('static');
@@ -258,6 +263,10 @@ class ChartingState extends MusicBeatState
 		stepperBPM.value = Conductor.bpm;
 		stepperBPM.name = 'song_bpm';
 
+		var stepperKeys:FlxUINumericStepper = new FlxUINumericStepper(140, 400, 1, 4, 1, 7, 0);
+		stepperKeys.value = _song.keys;
+		stepperKeys.name = 'song_keys';
+
 		var characters:Array<String> = CoolUtil.coolTextFile(Paths.txt('characterList'));
 
 		var player1DropDown = new FlxUIDropDownMenu(10, 100, FlxUIDropDownMenu.makeStrIdLabelArray(characters, true), function(character:String)
@@ -286,6 +295,7 @@ class ChartingState extends MusicBeatState
 		tab_group_song.add(loadAutosaveBtn);
 		tab_group_song.add(stepperBPM);
 		tab_group_song.add(stepperSpeed);
+		tab_group_song.add(stepperKeys);
 		tab_group_song.add(player1DropDown);
 		tab_group_song.add(player2DropDown);
 
@@ -328,7 +338,7 @@ class ChartingState extends MusicBeatState
 			for (i in 0..._song.notes[curSection].sectionNotes.length)
 			{
 				var note = _song.notes[curSection].sectionNotes[i];
-				note[1] = (note[1] + 4) % 8;
+				note[1] = (note[1] + _song.keys) % Math.floor(_song.keys * 2);
 				_song.notes[curSection].sectionNotes[i] = note;
 				updateGrid();
 			}
@@ -464,6 +474,10 @@ class ChartingState extends MusicBeatState
 			else if (wname == 'song_speed')
 			{
 				_song.speed = nums.value;
+			}
+			else if (wname == 'song_keys')
+			{
+				_song.keys = Math.floor(nums.value);
 			}
 			else if (wname == 'song_bpm')
 			{
@@ -722,12 +736,14 @@ class ChartingState extends MusicBeatState
 		for (note in curRenderedNotes)
 		{
 			var strum = strums[note.noteData];
-			if(note.strumTime <= Conductor.songPosition && note.alpha != 0.5) {
+			if (note.strumTime <= Conductor.songPosition && note.alpha != 0.5)
+			{
 				note.alpha = 0.5;
 				note.wasGoodHit = true;
 				strum.playAnim('confirm', true, 0.15 + (note.sustainLength / 1000));
 			}
-			else if(note.strumTime >= Conductor.songPosition && note.alpha != 1) {
+			else if (note.strumTime >= Conductor.songPosition && note.alpha != 1)
+			{
 				note.alpha = 1;
 			}
 		}
@@ -912,7 +928,7 @@ class ChartingState extends MusicBeatState
 			var daStrumTime = i[0];
 			var daSus = i[2];
 
-			var note:Note = new Note(daStrumTime, daNoteInfo % 4);
+			var note:Note = new Note(daStrumTime, daNoteInfo, null, false, _song.keys - 1);
 			note.sustainLength = daSus;
 			note.setGraphicSize(GRID_SIZE, GRID_SIZE);
 			note.updateHitbox();
@@ -954,8 +970,9 @@ class ChartingState extends MusicBeatState
 			var daStrumTime = i[0];
 			var daSus = i[2];
 
-			var note:Note = new Note(daStrumTime, daNoteInfo % 4);
+			var note:Note = new Note(daStrumTime, daNoteInfo, null, false, _song.keys - 1);
 			note.sustainLength = daSus;
+			note.laneArrow = daNoteInfo;
 			note.setGraphicSize(GRID_SIZE, GRID_SIZE);
 			note.updateHitbox();
 
@@ -989,12 +1006,10 @@ class ChartingState extends MusicBeatState
 			curRenderedSustains.remove(curRenderedSustains.members[0], true);
 		}
 
-
 		while (uselessFuckingSprites.members.length > 0)
 		{
 			uselessFuckingSprites.remove(uselessFuckingSprites.members[0], true);
 		}
-
 
 		var sectionInfo:Array<Dynamic> = _song.notes[curSection].sectionNotes;
 
@@ -1020,7 +1035,7 @@ class ChartingState extends MusicBeatState
 			var daStrumTime = i[0];
 			var daSus = i[2];
 
-			var note:Note = new Note(daStrumTime, daNoteInfo % 4);
+			var note:Note = new Note(daStrumTime, daNoteInfo, null, false, _song.keys - 1);
 			note.sustainLength = daSus;
 			note.setGraphicSize(GRID_SIZE, GRID_SIZE);
 			note.updateHitbox();
@@ -1076,7 +1091,7 @@ class ChartingState extends MusicBeatState
 	{
 		for (i in _song.notes[curSection].sectionNotes)
 		{
-			if (i[0] == note.strumTime && i[1] % 4 == note.noteData)
+			if (i[0] == note.strumTime && i[1] == note.noteData)
 			{
 				FlxG.log.add('FOUND EVIL NUMBER');
 				_song.notes[curSection].sectionNotes.remove(i);

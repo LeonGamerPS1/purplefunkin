@@ -18,6 +18,7 @@ typedef SwagSong =
 	var player1:String;
 	var player2:String;
 	var validScore:Bool;
+	@:optional var keys:Int;
 }
 
 class Song
@@ -71,6 +72,7 @@ class Song
 	{
 		var swagShit:SwagSong = cast Json.parse(rawJson).song;
 		swagShit.validScore = true;
+		swagShit.keys ??= 4;
 		return swagShit;
 	}
 }

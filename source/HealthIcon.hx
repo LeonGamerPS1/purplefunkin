@@ -10,6 +10,8 @@ class HealthIcon extends FlxSprite
 	 * Used for FreeplayState! If you use it elsewhere, prob gonna annoying
 	 */
 	public var sprTracker:FlxSprite;
+	public var offsetX:Float;
+	public var offsetY:Float;
 
 	var char:String = '';
 	var isPlayer:Bool = false;
@@ -59,6 +61,6 @@ class HealthIcon extends FlxSprite
 		super.update(elapsed);
 
 		if (sprTracker != null)
-			setPosition(sprTracker.x + sprTracker.width + 10, sprTracker.y - 30);
+			setPosition(sprTracker.x + sprTracker.width + offsetX ?? 10, sprTracker.y - -offsetY ?? -30);
 	}
 }

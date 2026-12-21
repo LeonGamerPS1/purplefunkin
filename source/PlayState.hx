@@ -102,6 +102,7 @@ class PlayState extends MusicBeatState
 	private var iconP2:HealthIcon;
 	private var camHUD:FlxCamera;
 	private var camGame:FlxCamera;
+	private var camOther:FlxCamera;
 
 	var dialogue:Array<String> = ['blah blah blah', 'coolswag'];
 
@@ -177,6 +178,7 @@ class PlayState extends MusicBeatState
 	public var playerStrums:Strumline;
 
 	public var songSpeed:Float = 1;
+	public var healthIcons:Array<HealthIcon> = [];
 
 	override public function create()
 	{
@@ -193,15 +195,19 @@ class PlayState extends MusicBeatState
 		camGame = new SwagCamera();
 		camHUD = new FlxCamera();
 		camHUD.bgColor.alpha = 0;
+		camOther = new FlxCamera();
+		camOther.bgColor.alpha = 0;
 
 		FlxG.cameras.reset(camGame);
 		FlxG.cameras.add(camHUD, false);
+		FlxG.cameras.add(camOther, false);
 
 		persistentUpdate = true;
 		persistentDraw = true;
 
 		if (SONG == null)
 			SONG = Song.loadFromJson('tutorial');
+		SONG.keys ??= 4;
 		if (bot)
 			validScore = false;
 		songSpeed = SONG.speed;
@@ -496,50 +502,6 @@ class PlayState extends MusicBeatState
 				bg.scale.set(6, 6);
 				add(bg);
 
-			/* 
-				var bg:FlxSprite = new FlxSprite(posX, posY).loadGraphic(Paths.image('weeb/evilSchoolBG'));
-				bg.scale.set(6, 6);
-				// bg.setGraphicSize(Std.int(bg.width * 6));
-				// bg.updateHitbox();
-				add(bg);
-
-				var fg:FlxSprite = new FlxSprite(posX, posY).loadGraphic(Paths.image('weeb/evilSchoolFG'));
-				fg.scale.set(6, 6);
-				// fg.setGraphicSize(Std.int(fg.width * 6));
-				// fg.updateHitbox();
-				add(fg);
-
-				wiggleShit.effectType = WiggleEffectType.DREAMY;
-				wiggleShit.waveAmplitude = 0.01;
-				wiggleShit.waveFrequency = 60;
-				wiggleShit.waveSpeed = 0.8;
-			 */
-
-			// bg.shader = wiggleShit.shader;
-			// fg.shader = wiggleShit.shader;
-
-			/* 
-				var waveSprite = new FlxEffectSprite(bg, [waveEffectBG]);
-				var waveSpriteFG = new FlxEffectSprite(fg, [waveEffectFG]);
-
-				// Using scale since setGraphicSize() doesnt work???
-				waveSprite.scale.set(6, 6);
-				waveSpriteFG.scale.set(6, 6);
-				waveSprite.setPosition(posX, posY);
-				waveSpriteFG.setPosition(posX, posY);
-
-				waveSprite.scrollFactor.set(0.7, 0.8);
-				waveSpriteFG.scrollFactor.set(0.9, 0.8);
-
-				// waveSprite.setGraphicSize(Std.int(waveSprite.width * 6));
-				// waveSprite.updateHitbox();
-				// waveSpriteFG.setGraphicSize(Std.int(fg.width * 6));
-				// waveSpriteFG.updateHitbox();
-
-				add(waveSprite);
-				add(waveSpriteFG);
-			 */
-
 			case 'guns' | 'stress' | 'ugh':
 				defaultCamZoom = 0.90;
 				curStage = 'tank';
@@ -804,14 +766,14 @@ class PlayState extends MusicBeatState
 
 		noteGroup = new FlxGroup();
 
-		opponentStrums = strumlines[0] = new Strumline(.25, strumLine.y, OPPONENT, 4);
+		opponentStrums = strumlines[0] = new Strumline(.25, strumLine.y, OPPONENT, SONG.keys);
 		opponentStrums.scrollSpeed = songSpeed;
 		opponentStrums.attachedCharacter = dad;
 		opponentStrums.onNoteHit.add(noteHitCallback);
 		opponentStrums.onNoteMiss.add(noteMissCallback);
 		noteGroup.add(opponentStrums);
 
-		playerStrums = strumlines[1] = new Strumline(.75, strumLine.y, PLAYER, 4);
+		playerStrums = strumlines[1] = new Strumline(.75, strumLine.y, PLAYER, SONG.keys);
 		playerStrums.attachedCharacter = boyfriend;
 		playerStrums.scrollSpeed = songSpeed;
 		playerStrums.type = bot ? OPPONENT : PLAYER;
@@ -904,7 +866,6 @@ class PlayState extends MusicBeatState
 			loopDelay: 0.1,
 			startDelay: 0.1
 		});
-		add(cheaterTxt);
 
 		scoreTxt = new FlxText(healthBarBG.x + healthBarBG.width - 190, healthBarBG.y + 30, 0, "", 21);
 		scoreTxt.setFormat(Paths.font("vcr.ttf"), 17, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -923,6 +884,11 @@ class PlayState extends MusicBeatState
 		iconP2 = new HealthIcon(SONG.player2, false);
 		iconP2.y = healthBar.y - (iconP2.height / 2);
 		add(iconP2);
+
+		add(cheaterTxt);
+
+		healthIcons.push(iconP1);
+		healthIcons.push(iconP2);
 
 		add(noteGroup);
 
@@ -1003,18 +969,25 @@ class PlayState extends MusicBeatState
 	{
 		inCutscene = true;
 
-		var blackShit:FlxSprite = new FlxSprite(-200, -200).makeGraphic(1, 1, FlxColor.BLACK);
+		var blackShit:FlxSprite = new FlxSprite(0, 0).makeGraphic(1, 1, FlxColor.BLACK);
 		blackShit.scale.set(2000, 2000);
+		blackShit.camera = camOther;
+		blackShit.screenCenter();
 		add(blackShit);
 
-		var vid:FlxVideo = new FlxVideo('music/ughCutscene.mp4');
+		var vid:FlxVideo = new FlxVideo('assets/music/ughCutscene.mp4');
 		vid.finishCallback = function()
 		{
 			remove(blackShit);
 			FlxTween.tween(FlxG.camera, {zoom: defaultCamZoom}, (Conductor.crochet / 1000) * 5, {ease: FlxEase.quadInOut});
 			startCountdown();
 			cameraMovement();
+			remove(vid, true);
+			vid.destroy();
+			vid = null;
 		};
+		vid.camera = camOther;
+		add(vid);
 
 		FlxG.camera.zoom = defaultCamZoom * 1.2;
 
@@ -1026,39 +999,50 @@ class PlayState extends MusicBeatState
 	{
 		inCutscene = true;
 
-		var blackShit:FlxSprite = new FlxSprite(-200, -200).makeGraphic(1, 1, FlxColor.BLACK);
+		var blackShit:FlxSprite = new FlxSprite(0, 0).makeGraphic(1, 1, FlxColor.BLACK);
 		blackShit.scale.set(2000, 2000);
+		blackShit.camera = camOther;
+		blackShit.screenCenter();
 		add(blackShit);
 
-		var vid:FlxVideo = new FlxVideo('music/gunsCutscene.mp4');
+		var vid:FlxVideo = new FlxVideo('assets/music/gunsCutscene.mp4');
 		vid.finishCallback = function()
 		{
 			remove(blackShit);
-
 			FlxTween.tween(FlxG.camera, {zoom: defaultCamZoom}, (Conductor.crochet / 1000) * 5, {ease: FlxEase.quadInOut});
 			startCountdown();
 			cameraMovement();
+			remove(vid, true);
+			vid.destroy();
+			vid = null;
 		};
+		vid.camera = camOther;
+		add(vid);
 	}
 
 	function stressIntro()
 	{
 		inCutscene = true;
 
-		var blackShit:FlxSprite = new FlxSprite(-200, -200).makeGraphic(1, 1, FlxColor.BLACK);
+		var blackShit:FlxSprite = new FlxSprite(0, 0).makeGraphic(1, 1, FlxColor.BLACK);
 		blackShit.scale.set(2000, 2000);
-		blackShit.scrollFactor.set();
+		blackShit.camera = camOther;
+		blackShit.screenCenter();
 		add(blackShit);
 
-		var vid:FlxVideo = new FlxVideo('music/stressCutscene.mp4');
+		var vid:FlxVideo = new FlxVideo('assets/music/stressCutscene.mp4');
 		vid.finishCallback = function()
 		{
 			remove(blackShit);
-
 			FlxTween.tween(FlxG.camera, {zoom: defaultCamZoom}, (Conductor.crochet / 1000) * 5, {ease: FlxEase.quadInOut});
 			startCountdown();
 			cameraMovement();
-		};
+			remove(vid, true);
+			vid.destroy();
+			vid = null;
+		}
+		vid.camera = camOther;
+		add(vid);
 	}
 
 	function initDiscord():Void
@@ -1317,11 +1301,11 @@ class PlayState extends MusicBeatState
 			for (noteDatas in section.sectionNotes)
 			{
 				var time:Float = noteDatas[0];
-				var daData:Int = Math.floor(noteDatas[1]) % 4;
+				var daData:Int = Math.floor(noteDatas[1]) % SONG.keys;
 				var daLength:Float = noteDatas[2];
 
 				var mustHitDaNote = section.mustHitSection;
-				if (noteDatas[1] > 3)
+				if (noteDatas[1] > SONG.keys - 1)
 					mustHitDaNote = !section.mustHitSection;
 				var isDaAltNote = section.altAnim || noteDatas[3] == true;
 
@@ -1330,7 +1314,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 		for (s in strumlines)
-			s.afterLoad(); 
+			s.afterLoad();
 		generatedMusic = true;
 	}
 
@@ -1351,16 +1335,18 @@ class PlayState extends MusicBeatState
 
 	// ^ These two sorts also look cute together :3
 
-	function noteMissCallback(dir:Int,st:Strumline) {
+	function noteMissCallback(dir:Int, st:Strumline)
+	{
 		noteMiss(dir);
 	}
 
-	function noteHitCallback(note:Note, st:Strumline) {
-		if(st.type.isPlayer())
+	function noteHitCallback(note:Note, st:Strumline)
+	{
+		if (st.type.isPlayer())
 		{
-			
 			health += 0.023;
-			if(!note.isSustainNote) {
+			if (!note.isSustainNote)
+			{
 				combo += 1;
 				popUpScore(note.strumTime, note);
 			}
@@ -1575,11 +1561,13 @@ class PlayState extends MusicBeatState
 
 		super.update(elapsed);
 
-		iconP1.setGraphicSize(Std.int(FlxMath.lerp(150, iconP1.width, 0.85)));
-		iconP2.setGraphicSize(Std.int(FlxMath.lerp(150, iconP2.width, 0.85)));
-
-		iconP1.updateHitbox();
-		iconP2.updateHitbox();
+		for (healthIcon in healthIcons)
+		{
+			var ratio = Math.exp(-elapsed * 4);
+			var lerp = FlxMath.lerp(1, healthIcon.scale.x, ratio);
+			healthIcon.scale.set(lerp, lerp);
+			healthIcon.updateHitbox();
+		}
 
 		var iconOffset:Int = 26;
 
@@ -2272,11 +2260,11 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		iconP1.setGraphicSize(Std.int(iconP1.width * 1.2));
-		iconP2.setGraphicSize(Std.int(iconP2.width * 1.2));
-
-		iconP1.updateHitbox();
-		iconP2.updateHitbox();
+		for (healthIcon in healthIcons)
+		{
+				healthIcon.scale.set(1.2, 1.2);
+			healthIcon.updateHitbox();
+		}
 
 		if (curBeat % gfSpeed == 0)
 			gf.dance();

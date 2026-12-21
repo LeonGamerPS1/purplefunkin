@@ -65,17 +65,26 @@ class Strumline extends FlxGroup
 		regenStrums(keys);
 	}
 
+
+	var keys = 4;
+	var multScale = .0;
 	function regenStrums(keys:Int)
 	{
+		this.keys = keys;
 		strums.killMembers();
+		final mult = CoolUtil.toBaseFloat(4, keys);
+		multScale = mult;
+		var swagWidth = Note.swagWidth * mult;
 		for (i in 0...keys)
 		{
 			var strum = strums.recycle(StrumArrow);
-			strum.setup(i, PlayState.curStage.indexOf('school') != -1);
+			strum.setup(i, PlayState.curStage.indexOf('school') != -1, keys - 1);
+			strum.scale.set(strum.scale.x * mult, strum.scale.y * mult);
+			strum.updateHitbox();
 			strum.y = py;
 			strum.x = FlxG.width * ux;
-			strum.x += Note.swagWidth * i;
-			strum.x -= Note.swagWidth * keys * .5;
+			strum.x += swagWidth * i;
+			strum.x -= swagWidth * keys * .5;
 		}
 	}
 
@@ -84,7 +93,11 @@ class Strumline extends FlxGroup
 	public function makeUnspawnedNote(time:Float = 0, dir:Int = 0, sustainLength:Float = 0, altNote:Bool = false, stepLength:Float = 0)
 	{
 		var prevNote = unspawnedNotes[unspawnedNotes.length - 1];
-		var note = new Note(time, dir, prevNote, false);
+		var note = new Note(time, dir, prevNote, false, keys - 1);
+		note.scale.set(note.scale.x * multScale,note.scale.y * multScale);
+		note.updateHitbox();
+		note.centerOffsets();
+		note.centerOrigin();
 		note.sustainLength = sustainLength;
 		note.altNote = altNote;
 		unspawnedNotes.push(note);
@@ -96,10 +109,15 @@ class Strumline extends FlxGroup
 			{
 				for (i in 0...pieces)
 				{
-					var sustain:Note = new Note(time + (stepLength * i) + 3, dir, unspawnedNotes[unspawnedNotes.length - 1], true);
+					var sustain:Note = new Note(time + (stepLength * i) + 3, dir, unspawnedNotes[unspawnedNotes.length - 1], true, keys - 1);
 					sustain.altNote = note.altNote;
 					sustain.offsetY += note.height * .5;
 					sustain.sustainLength = stepLength;
+					sustain.scale.x *= multScale;
+					sustain.updateHitbox();
+					sustain.centerOffsets();
+					sustain.centerOrigin();
+					//sustain.origin.y = 0;
 					unspawnedNotes.push(sustain);
 				}
 			}
@@ -281,7 +299,7 @@ class Strumline extends FlxGroup
 	{
 		s ??= strums.members[note.noteData];
 		s.playAnim('confirm', true, type.opponent() ? 0.15 : 0);
-		attachedCharacter?.sing(note.noteData % 4, note.altNote);
+		attachedCharacter?.sing(note.laneArrow, note.altNote);
 		note.wasEvilHit = true;
 
 		onNoteHit.dispatch(note, this);

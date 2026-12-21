@@ -61,6 +61,7 @@ class FreeplayState extends MusicBeatState
 		addSong('Test', 1, 'bf-pixel');
 		#end
 		addSong('electronized', 1, 'bf-pixel');
+		addSong('thunderstorm', 1, 'bf-pixel');
 
 		var initSonglist = CoolUtil.coolTextFile(Paths.txt('freeplaySonglist'));
 

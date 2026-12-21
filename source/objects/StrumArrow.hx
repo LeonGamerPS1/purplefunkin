@@ -10,20 +10,30 @@ class StrumArrow extends flixel.FlxSprite
 
 	public static var directions = ['left', 'down', 'up', 'right'];
 
-	public static var directionArray = [[2], [0, 3], [0, 1, 3], [0, 1, 2, 3], [0, 1, 2, 2, 3], [0, 2, 3, 0, 1, 3]];
+	// exists just to map/swap the anims, nothing big really, doesnt affect the actual notedata, just makes the visuals behave like it
+	public static var directionArray = [
+		[2],					// 1K
+		[0, 3],					// 2K
+		[0, 1, 3],				// 3K
+		[0, 1, 2, 3],			// 4K
+		[0, 1, 2, 2, 3],		// 5K
+		[0, 2, 3, 0, 1, 3],		// 6K
+		[0, 2, 3, 2, 0, 1, 3]	// 7K
+	];
 
 	public var downScroll(default, null):Bool = PreferencesMenu.getPref('downscroll');
-
-	public function new(ln:Int = 0, isPixel:Bool = false)
+	public var keySet:Array<Int>;
+	public function new(ln:Int = 0, isPixel:Bool = false,keySet:Int = 3)
 	{
 		super();
 
-		setup(ln, isPixel);
+		setup(ln, isPixel, keySet);
 	}
 
-	public function setup(ln:Int = 0, isPixel:Bool = false)
+	public function setup(ln:Int = 0, isPixel:Bool = false, keySet:Int = 3)
 	{
 		revive();
+		this.keySet = directionArray[keySet];
 		resetTimer = 0;
 		lane = ln;
 
@@ -35,9 +45,10 @@ class StrumArrow extends flixel.FlxSprite
 	public function reloadNote()
 	{
 		var scale = .7;
+		var animLane = keySet[lane];
 		if (!isPixel)
 		{
-			final dir = directions[lane];
+			final dir = directions[animLane];
 
 			frames = Paths.getSparrowAtlas('NOTE_assets');
 			animation.addByPrefix('static', 'arrow' + dir.toUpperCase(), 24, true);
@@ -50,9 +61,9 @@ class StrumArrow extends flixel.FlxSprite
 			loadGraphic(Paths.image('weeb/pixelUI/arrows-pixels', 'week6'), true, 17, 17);
 			antialiasing = false;
 			scale = PlayState.daPixelZoom;
-			animation.add('static', [lane], 12);
-			animation.add('pressed', [lane + 4, lane + 8], 12, false);
-			animation.add('confirm', [lane + 12, lane + 16], 12, false);
+			animation.add('static', [animLane], 12);
+			animation.add('pressed', [animLane + 4, animLane + 8], 12, false);
+			animation.add('confirm', [animLane + 12, animLane + 16], 12, false);
 
 			scale = 6;
 		}

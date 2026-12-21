@@ -46,14 +46,17 @@ class Note extends FlxSprite
 
 	public var offsetX:Float = 0;
 	public var offsetY:Float = 0;
-
-	public function new(strumTime:Float, noteData:Int, ?prevNote:Note, ?sustainNote:Bool = false)
+	public var keySet:Array<Int> = [];
+	public var laneArrow = 0;
+	public function new(strumTime:Float, noteData:Int, ?prevNote:Note, ?sustainNote:Bool = false, ?h:Int = 3)
 	{
 		super();
 
 		if (prevNote == null)
 			prevNote = this;
 
+		keySet = StrumArrow.directionArray[h];
+		laneArrow = keySet[noteData % keySet.length];
 		this.prevNote = prevNote;
 		isSustainNote = sustainNote;
 
@@ -127,7 +130,7 @@ class Note extends FlxSprite
 		shader = colorSwap.shader;
 		updateColors();
 
-		switch (noteData)
+		switch (laneArrow)
 		{
 			case 0:
 				animation.play('purpleScroll');
@@ -152,7 +155,7 @@ class Note extends FlxSprite
 			if (PreferencesMenu.getPref('downscroll'))
 				angle = 180;
 
-			switch (noteData)
+			switch (laneArrow)
 			{
 				case 2:
 					animation.play('greenholdend');
@@ -168,7 +171,7 @@ class Note extends FlxSprite
 
 			if (prevNote.isSustainNote)
 			{
-				switch (prevNote.noteData)
+				switch (prevNote.laneArrow)
 				{
 					case 0:
 						prevNote.animation.play('purplehold');
@@ -190,7 +193,7 @@ class Note extends FlxSprite
 
 	public function clipSus(strum:StrumArrow)
 	{
-		var center:Float = strum.y + offsetY;
+		var center:Float = strum.y + swagWidth * .5;
 		if ((mustPress || !invisNote) && (wasGoodHit || (prevNote.wasGoodHit && !canBeHit)))
 		{
 			var swagRect:FlxRect = clipRect;
@@ -257,7 +260,7 @@ class Note extends FlxSprite
 		{
 			canBeHit = false;
 
-			if (!wasGoodHit && strumTime <= Conductor.songPosition - (isSustainNote ? Conductor.stepCrochet * 1.5 : 0))
+			if (!wasGoodHit && strumTime <= Conductor.songPosition - (isSustainNote ? Conductor.stepCrochet * 1.1 : 0))
 				wasGoodHit = true;
 		}
 

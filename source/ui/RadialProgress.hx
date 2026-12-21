@@ -9,7 +9,7 @@ class RadialDial extends FlxSprite
 	public var max:Float = 1;
 	public var value(default, set):Float;
 
-	var dialShader = new RadialProgressShader();
+	public var dialShader = new RadialProgressShader();
 
 	function set_value(v:Float):Float
 	{
