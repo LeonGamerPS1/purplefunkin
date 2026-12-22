@@ -53,7 +53,7 @@ class FreeplayState extends MusicBeatState
 		// Updating Discord Rich Presence
 		DiscordClient.changePresence("In the Menus", null);
 		#end
-
+ 
 		var isDebug:Bool = false;
 
 		#if debug
